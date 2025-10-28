@@ -68,19 +68,23 @@ func writeSec(elfFile, sectionName, hexValue string) error {
 		data = make([]byte, size)
 	}
 
-	// Read the entire file
-	fileData, err := os.ReadFile(elfFile)
+	// Open the file for writing at the section offset
+	file, err := os.OpenFile(elfFile, os.O_RDWR, 0644)
 	if err != nil {
-		return fmt.Errorf("failed to read ELF file: %w", err)
+		return fmt.Errorf("failed to open ELF file for writing: %w", err)
+	}
+	defer file.Close()
+
+	// Seek to the section offset
+	_, err = file.Seek(int64(offset), 0)
+	if err != nil {
+		return fmt.Errorf("failed to seek to section offset: %w", err)
 	}
 
-	// Modify the section data
-	copy(fileData[offset:offset+size], data)
-
-	// Write the modified data back to the file
-	err = os.WriteFile(elfFile, fileData, 0644)
+	// Write only the section data
+	_, err = file.Write(data)
 	if err != nil {
-		return fmt.Errorf("failed to write modified ELF file: %w", err)
+		return fmt.Errorf("failed to write section data: %w", err)
 	}
 
 	return nil
